@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>刷题</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  background:#f5f6fa; color:#1e293b;
+  min-height:100vh; padding-bottom:40px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── 顶栏 ── */
+.navbar{
+  background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+  color:#fff; padding:0; position:sticky; top:0; z-index:100;
+  box-shadow:0 2px 16px rgba(0,0,0,.15);
+}
+.navbar-inner{ max-width:680px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:12px }
+.navbar .back{ background:none; border:none; color:#fff; font-size:20px;
+  width:32px; height:32px; border-radius:8px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s; flex-shrink:0 }
+.navbar .back:hover{ background:rgba(255,255,255,.1) }
+.navbar .info{ flex:1; min-width:0 }
+.navbar .title{ font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.navbar .sub{ font-size:11px; opacity:.6 }
+
+/* ── 进度区 ── */
+.progress-section{ max-width:680px; margin:0 auto; background:#fff; padding:12px 16px; border-bottom:1px solid #f1f5f9 }
+.progress-bar{ height:5px; background:#e2e8f0; border-radius:3px; overflow:hidden }
+.progress-fill{ height:100%; background:linear-gradient(90deg,#3b82f6,#10b981);
+  border-radius:3px; transition:width .4s ease }
+.progress-labels{ display:flex; justify-content:space-between; font-size:12px;
+  color:#94a3b8; margin-top:6px }
+
+/* ── 状态卡片 ── */
+.status-card{ max-width:680px; margin:10px auto; padding:12px 16px; background:#fff;
+  border-radius:12px; display:flex; gap:12px; align-items:center;
+  box-shadow:0 1px 8px rgba(0,0,0,.03) }
+.status-dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0 }
+.status-dot.active{ background:#f59e0b; animation:pulse 1.5s infinite }
+.status-dot.done{ background:#10b981 }
+@keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.4} }
+.status-card .st-text{ flex:1; font-size:13px; font-weight:600 }
+.status-card .st-num{ font-size:13px; color:#94a3b8 }
+
+/* ── 题目卡片 ── */
+.q-card{ max-width:680px; margin:10px auto; background:#fff; border-radius:16px;
+  box-shadow:0 2px 16px rgba(0,0,0,.04); overflow:hidden }
+.q-card.submitted .q-card-body{ background:#fafcfd }
+.q-head{ padding:12px 16px; display:flex; justify-content:space-between;
+  align-items:center; border-bottom:1px solid #f8fafc }
+.q-head .q-num{ font-size:14px; font-weight:700; color:#3b82f6 }
+.q-head .q-tag{ font-size:11px; color:#94a3b8; background:#f1f5f9;
+  padding:3px 8px; border-radius:6px }
+.q-body{ padding:16px }
+.stem{ font-size:15px; line-height:1.75; color:#334155; margin-bottom:14px; text-align:justify }
+
+/* ── 选项 ── */
+.opts{ display:flex; flex-direction:column; gap:8px }
+.opt{
+  display:flex; align-items:flex-start; gap:10px; padding:13px 14px;
+  border:2px solid #e2e8f0; border-radius:12px; background:#fff;
+  font-size:14px; line-height:1.5; cursor:pointer;
+  transition:all .18s; text-align:left;
+}
+.opt:active{ transform:scale(.985) }
+.opt:hover:not(:disabled){ border-color:#93c5fd; background:#f8faff }
+.opt-letter{ width:28px; height:28px; border-radius:8px;
+  background:#f1f5f9; display:flex; align-items:center;
+  justify-content:center; font-weight:700; font-size:13px;
+  flex-shrink:0; color:#64748b; transition:all .18s }
+.opt.sel{ border-color:#3b82f6; background:#eff6ff }
+.opt.sel .opt-letter{ background:#3b82f6; color:#fff }
+
+/* 已交卷状态 */
+.submitted .opt{ cursor:default }
+.submitted .opt.correct{ border-color:#10b981; background:#f0fdf4 }
+.submitted .opt.correct .opt-letter{ background:#10b981; color:#fff }
+.submitted .opt.wrong{ border-color:#ef4444; background:#fef2f2 }
+.submitted .opt.wrong .opt-letter{ background:#ef4444; color:#fff }
+.submitted .opt.dim{ opacity:.4 }
+
+/* ── 解析区 ── */
+.analysis{
+  margin-top:14px; padding:14px; background:#f8fafc;
+  border-radius:12px; border-left:4px solid #3b82f6; display:none;
+  animation:fadeIn .3s ease;
+}
+@keyframes fadeIn{ from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+.analysis.show{ display:block }
+.analysis .a-label{ font-weight:700; margin-bottom:8px; font-size:14px }
+.analysis .a-label.good{ color:#16a34a } .analysis .a-label.bad{ color:#dc2626 }
+.analysis .a-text{ font-size:13px; color:#64748b; line-height:1.65; white-space:pre-line }
+
+/* ── 按钮 ── */
+.actions{ max-width:680px; margin:0 auto; padding:12px 14px; display:flex; gap:8px }
+.btn{ padding:12px 0; border:none; border-radius:12px; font-size:14px;
+  font-weight:700; cursor:pointer; transition:all .18s; text-align:center }
+.btn:active{ transform:scale(.97) }
+.btn-prev{ background:#f1f5f9; color:#64748b; flex:.8 }
+.btn-next{ background:#f1f5f9; color:#64748b; flex:.8 }
+.btn-prev:hover,.btn-next:hover{ background:#e2e8f0 }
+.btn-submit{
+  background:linear-gradient(135deg,#10b981,#059669); color:#fff; flex:1.4;
+  box-shadow:0 4px 12px rgba(16,185,129,.25);
+}
+.btn-submit:hover{ box-shadow:0 6px 20px rgba(16,185,129,.35) }
+.btn-submit:disabled{ background:#cbd5e1; color:#94a3b8; box-shadow:none; cursor:not-allowed }
+.btn-outline{ background:#fff; color:#3b82f6; border:2px solid #e2e8f0; font-size:13px }
+
+/* ── 题号导航 ── */
+.nav-strip{ max-width:680px; margin:0 auto; display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px }
+.dot{ width:30px; height:30px; border-radius:8px; border:2px solid #e2e8f0;
+  background:#fff; font-size:11px; font-weight:700; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .18s }
+.dot.done{ background:#eff6ff; border-color:#93c5fd; color:#3b82f6 }
+.dot.now{ background:#3b82f6; border-color:#3b82f6; color:#fff; transform:scale(1.1) }
+.dot.good{ background:#f0fdf4; border-color:#10b981; color:#16a34a }
+.dot.bad{ background:#fef2f2; border-color:#fca5a5; color:#dc2626 }
+
+/* ── 成绩弹窗 ── */
+.modal-overlay{
+  display:none; position:fixed; inset:0; background:rgba(15,23,42,.5);
+  backdrop-filter:blur(4px); z-index:200;
+  justify-content:center; align-items:center; padding:20px;
+}
+.modal-overlay.show{ display:flex }
+.modal{
+  background:#fff; border-radius:24px; padding:28px 24px;
+  width:100%; max-width:340px; text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.15);
+  animation:modalIn .3s ease;
+}
+@keyframes modalIn{ from{opacity:0;transform:translateY(24px) scale(.94)} to{opacity:1;transform:none} }
+.modal .m-icon{ font-size:48px; margin-bottom:8px }
+.modal h2{ font-size:18px; margin-bottom:4px }
+.modal .m-score{ font-size:48px; font-weight:800; margin:12px 0; letter-spacing:-1px }
+.modal .m-score.great{ color:#16a34a } .modal .m-score.ok{ color:#f59e0b } .modal .m-score.low{ color:#dc2626 }
+.modal .m-detail{ font-size:13px; color:#94a3b8; margin-bottom:6px }
+.modal .m-history{ max-height:100px; overflow-y:auto; margin:10px 0; text-align:left;
+  border-top:1px solid #f1f5f9; padding-top:8px; font-size:12px }
+.modal .m-history .hr{ display:flex; justify-content:space-between; padding:4px 8px; color:#94a3b8 }
+.modal .btn-row{ display:flex; gap:8px; margin-top:12px }
+.modal .btn-row button{ flex:1; padding:10px; border:none; border-radius:10px;
+  font-size:13px; font-weight:700; cursor:pointer; transition:all .15s }
+.modal .btn-row .btn-r{ background:#3b82f6; color:#fff }
+.modal .btn-row .btn-o{ background:#f1f5f9; color:#64748b }
+.modal .btn-row .btn-g{ background:none; color:#3b82f6 }
+
+.tip{ text-align:center; padding:12px; font-size:11px; color:#cbd5e1 }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="navbar-inner">
+    <button class="back" onclick="goHome()" title="返回">←</button>
+    <div class="info">
+      <div class="title" id="headerTitle">练习01</div>
+      <div class="sub" id="headerBook">花生逻辑判断600题</div>
+    </div>
+  </div>
+</div>
+
+<div class="progress-section">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-labels"><span id="progressLabel">0/20</span><span id="statusLabel">答题中</span></div>
+</div>
+
+<div class="status-card">
+  <div class="status-dot active" id="statusDot"></div>
+  <div class="st-text" id="statusText">答题中</div>
+  <div class="st-num" id="statusNum">未答 20 题</div>
+  <div class="st-num" id="timerDisplay" style="margin-left:8px;color:#3b82f6">⏱ 00:00</div>
+</div>
+
+<div class="q-card" id="questionCard">
+  <div class="q-head">
+    <span class="q-num" id="qNumLabel">第 1 题</span>
+    <span style="display:flex;align-items:center;gap:8px">
+      <button id="bookmarkBtn" onclick="toggleBookmarkCurrent()" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;line-height:1" title="收藏">☆</button>
+      <span class="q-tag" id="qTypeLabel"></span>
+    </span>
+  </div>
+  <div class="q-body">
+    <div class="stem" id="stemText"></div>
+    <div class="opts" id="optionsWrap"></div>
+    <div class="analysis" id="analysisBox">
+      <div class="a-label" id="answerLabel"></div>
+      <div class="a-text" id="analysisText"></div>
+    </div>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-prev" onclick="prevQuestion()">◀</button>
+  <button class="btn btn-submit" id="btnSubmit" onclick="submitAll()">交卷</button>
+  <button class="btn btn-next" onclick="nextQuestion()">▶</button>
+</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px 8px">
+  <label style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:6px;cursor:pointer">
+    <input type="checkbox" id="autoAdvance" onchange="updateAutoAdvance()" checked style="accent-color:#3b82f6">
+    答完自动下一题
+  </label>
+</div>
+
+<div class="nav-strip" id="navStrip"></div>
+<div style="max-width:680px;margin:0 auto;padding:0 14px;display:flex;gap:8px">
+  <button class="btn btn-outline" id="btnReset" onclick="resetAll()" style="flex:1">🔄 重做</button>
+  <button class="btn btn-outline" id="btnSwitchMode" style="display:none;flex:1" onclick="switchToQuiz()">📝 刷题模式</button>
+</div>
+<div class="tip" id="tipText">点击选项作答 · 随时可交卷 · 键盘 ABCD ← →</div>
+
+<!-- 成绩弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="m-icon">🎉</div>
+    <h2 id="modalTitle"></h2>
+    <div class="m-score" id="scoreBig"></div>
+    <div class="m-detail" id="scoreComment"></div>
+    <div class="m-history" id="scoreHistory"></div>
+    <div class="btn-row">
+      <button class="btn-o" onclick="resetAll()">重做</button>
+      <button class="btn-r" onclick="reviewAnswers()">看解析</button>
+      <button class="btn-g" onclick="goHome()">返回</button>
+    </div>
+  </div>
+</div>
+
+<script src="catalog.js"></script>
+<script src="records.js"></script>
+<script src="all_data.js?v=3"></script>
+<script>
+var urlParams = new URLSearchParams(window.location.search);
+var BOOK_NAME = urlParams.get('book') || '花生逻辑判断600题';
+var SECTION_ID = urlParams.get('section') || '练习01';
+var REVIEW_MODE = urlParams.get('mode') === 'review';
+var questions = (ALL_QUESTIONS && ALL_QUESTIONS[SECTION_ID]) ? ALL_QUESTIONS[SECTION_ID] : [];
+var currentIndex = 0;
+var userAnswers = {};
+var submitted = false;
+// 计时
+var questionTimes = {};     // { question_number: seconds }
+var questionStartTime = 0;  // 当前题开始时间戳
+
+function init(){
+  document.getElementById('headerTitle').textContent = SECTION_ID + (REVIEW_MODE ? ' · 看解析' : '');
+  document.getElementById('headerBook').textContent = BOOK_NAME;
+  questions.forEach(function(q){ userAnswers[q.question_number] = null; });
+
+  if(REVIEW_MODE){
+    submitted = true;
+    document.getElementById('questionCard').classList.add('submitted');
+    document.getElementById('btnSubmit').style.display = 'none';
+    document.getElementById('btnReset').style.display = 'none';
+    document.getElementById('btnSwitchMode').style.display = '';
+    document.getElementById('tipText').textContent = '📖 解析模式 · 完成一次练习后解锁';
+    document.getElementById('statusDot').className = 'status-dot done';
+    document.getElementById('statusText').textContent = '解析模式';
+    document.getElementById('statusNum').textContent = questions.length + ' 题';
+  } else {
+    submitted = false;
+    document.getElementById('questionCard').classList.remove('submitted');
+    document.getElementById('btnSubmit').style.display = '';
+    document.getElementById('btnReset').style.display = '';
+    document.getElementById('btnSwitchMode').style.display = 'none';
+  }
+  renderAll();
+}
+
+function recordCurrentTime(){
+  if(questionStartTime && !submitted && !REVIEW_MODE){
+    var qn = questions[currentIndex] ? questions[currentIndex].question_number : null;
+    if(qn !== null){
+      var elapsed = (Date.now() - questionStartTime) / 1000;
+      questionTimes[qn] = (questionTimes[qn] || 0) + elapsed;
+    }
+  }
+}
+
+function startTimer(){
+  if(!submitted && !REVIEW_MODE) questionStartTime = Date.now();
+}
+
+function renderAll(){
+  if(!questions.length) return;
+  recordCurrentTime();
+  renderQuestion(); renderNav(); renderProgress(); updateSubmit();
+  startTimer();
+}
+
+function renderQuestion(){
+  var q = questions[currentIndex]; if(!q) return;
+  document.getElementById('qNumLabel').textContent = '第 ' + q.question_number + ' 题';
+  document.getElementById('qTypeLabel').textContent = q.type || '';
+  document.getElementById('stemText').innerHTML = q.stem;
+  document.getElementById('bookmarkBtn').textContent = isBookmarked(BOOK_NAME, SECTION_ID, q.question_number) ? '⭐' : '☆';
+
+  var sel = userAnswers[q.question_number];
+  var wrap = document.getElementById('optionsWrap');
+
+  wrap.innerHTML = ['A','B','C','D'].map(function(L){
+    if(!q.options[L]) return '';
+    var cls = 'opt';
+    if(!submitted && sel===L) cls += ' sel';
+    if(submitted){
+      if(L===q.answer) cls += ' correct';
+      else if(L===sel && L!==q.answer) cls += ' wrong';
+      else if(L!==sel) cls += ' dim';
+    }
+    var dis = submitted ? 'disabled' : '';
+    return '<button class="'+cls+'" '+dis+' onclick="selectAnswer(\''+L+'\')">'+
+      '<span class="opt-letter">'+L+'</span><span>'+q.options[L]+'</span></button>';
+  }).join('');
+
+  var box = document.getElementById('analysisBox');
+  var lab = document.getElementById('answerLabel');
+  var txt = document.getElementById('analysisText');
+
+  if(submitted){
+    box.classList.add('show');
+    var ok = sel===q.answer;
+    if(REVIEW_MODE){
+      lab.textContent = '📖 正确答案：'+q.answer; lab.className='a-label good';
+    } else if(sel===null){
+      lab.textContent = '未作答 · 正确答案：'+q.answer; lab.className='a-label bad';
+    } else {
+      lab.textContent = ok ? '✅ 正确！答案：'+q.answer : '❌ 错误！你的答案：'+sel+'，正确答案：'+q.answer;
+      lab.className='a-label '+(ok?'good':'bad');
+    }
+    var h = q.type ? '<b>题型：</b>'+q.type+'<br><br>' : '';
+    if(q.analysis) h += '<b>解析：</b>'+q.analysis;
+    txt.innerHTML = h || '(暂无解析)';
+  } else { box.classList.remove('show'); }
+
+  document.querySelector('.btn-prev').style.visibility = currentIndex>0?'visible':'hidden';
+  document.querySelector('.btn-next').textContent = currentIndex<questions.length-1?'▶':'🏁';
+}
+
+function renderNav(){
+  document.getElementById('navStrip').innerHTML = questions.map(function(q,i){
+    var cls = 'dot', a = userAnswers[q.question_number];
+    if(REVIEW_MODE) cls += ' good';
+    else if(submitted&&a!==null) cls += (a===q.answer)?' good':' bad';
+    else if(a!==null) cls += ' done';
+    if(i===currentIndex) cls += ' now';
+    return '<button class="'+cls+'" onclick="jumpTo('+i+')">'+q.question_number+'</button>';
+  }).join('');
+}
+
+function getTotalTime(){
+  var total = 0;
+  for(var k in questionTimes){ total += questionTimes[k]; }
+  // 加上当前题的进行中时间
+  if(questionStartTime && !submitted && !REVIEW_MODE){
+    total += (Date.now() - questionStartTime) / 1000;
+  }
+  return total;
+}
+
+function renderProgress(){
+  var total = questions.length;
+  var answered = Object.values(userAnswers).filter(function(v){ return v!==null; }).length;
+  document.getElementById('progressFill').style.width = (answered/total*100)+'%';
+  document.getElementById('progressLabel').textContent = answered+'/'+total;
+
+  // 更新时间显示
+  var tt = getTotalTime();
+  var m = Math.floor(tt / 60);
+  var s = Math.floor(tt % 60);
+  document.getElementById('timerDisplay').textContent = '⏱ '+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+
+  if(REVIEW_MODE){
+    document.getElementById('statusLabel').textContent = '解析模式';
+    document.getElementById('statusText').textContent = '解析模式';
+    document.getElementById('statusNum').textContent = total+' 题';
+  } else if(submitted){
+    var correct = countCorrect();
+    document.getElementById('statusLabel').textContent = '已交卷 · '+correct+'/'+total;
+    document.getElementById('statusDot').className = 'status-dot done';
+    document.getElementById('statusText').textContent = '已交卷';
+    document.getElementById('statusNum').textContent = '正确 '+correct+'/'+total;
+    document.getElementById('timerDisplay').textContent = '⏱ '+formatTime(tt);
+  } else {
+    document.getElementById('statusLabel').textContent = '已答 '+answered+'/'+total;
+    document.getElementById('statusDot').className = 'status-dot active';
+    document.getElementById('statusText').textContent = '答题中';
+    document.getElementById('statusNum').textContent = '未答 '+(total-answered)+' 题';
+  }
+  // 每秒更新一次计时器
+  if(!submitted && !REVIEW_MODE) setTimeout(function(){ renderProgress(); }, 1000);
+}
+
+function countCorrect(){
+  var c = 0;
+  questions.forEach(function(q){ if(userAnswers[q.question_number]===q.answer) c++; });
+  return c;
+}
+
+function updateSubmit(){
+  var btn = document.getElementById('btnSubmit');
+  if(REVIEW_MODE) return;
+  var answered = Object.values(userAnswers).filter(function(v){ return v!==null; }).length;
+  if(submitted){ btn.textContent='已交卷 ✓'; btn.disabled=true; }
+  else { btn.textContent='📝 交卷 ('+answered+'/'+questions.length+')'; btn.disabled=false; }
+}
+
+var autoAdvance = true;
+
+function updateAutoAdvance(){
+  autoAdvance = document.getElementById('autoAdvance').checked;
+}
+
+function toggleBookmarkCurrent(){
+  var q = questions[currentIndex]; if(!q) return;
+  var added = toggleBookmark(BOOK_NAME, SECTION_ID, q.question_number);
+  document.getElementById('bookmarkBtn').textContent = added ? '⭐' : '☆';
+}
+
+function selectAnswer(L){
+  if(submitted||REVIEW_MODE) return;
+  userAnswers[questions[currentIndex].question_number] = L;
+  renderAll();
+  if(autoAdvance && currentIndex < questions.length - 1){
+    setTimeout(function(){ nextQuestion(); }, 400);
+  }
+}
+
+function jumpTo(i){ currentIndex=Math.max(0,Math.min(i,questions.length-1)); renderAll(); document.querySelector('.q-card').scrollIntoView({behavior:'smooth'}); }
+function nextQuestion(){ if(currentIndex<questions.length-1){ currentIndex++; renderAll(); document.querySelector('.q-card').scrollIntoView({behavior:'smooth'}); } }
+function prevQuestion(){ if(currentIndex>0){ currentIndex--; renderAll(); document.querySelector('.q-card').scrollIntoView({behavior:'smooth'}); } }
+
+function submitAll(){
+  if(REVIEW_MODE) return;
+  recordCurrentTime();
+  var answered = Object.values(userAnswers).filter(function(v){ return v!==null; }).length;
+  var total = questions.length;
+  if(answered < total){
+    if(!confirm('还有 '+(total-answered)+' 道题未作答，未答的题目将计为错误。\n\n确定交卷吗？')) return;
+  }
+  submitted = true;
+  document.getElementById('questionCard').classList.add('submitted');
+  var correct = countCorrect(), total = questions.length;
+  var totalTime = Math.round(getTotalTime());
+  addRecord(BOOK_NAME, SECTION_ID, correct, total, userAnswers, totalTime, questionTimes);
+
+  var rate = correct/total;
+  var sc = document.getElementById('scoreBig');
+  sc.textContent = correct+'/'+total;
+  sc.className = 'm-score '+(rate>=.8?'great':rate>=.6?'ok':'low');
+
+  document.getElementById('modalTitle').textContent = SECTION_ID + ' · 完成！';
+  var cmt = document.getElementById('scoreComment');
+  cmt.textContent = rate>=.9?'太厉害了！🎯':rate>=.75?'不错，继续加油！💪':rate>=.6?'基本过关，多练练！📚':'别灰心，多刷几次！🔥';
+
+  var recs = getSectionRecords(BOOK_NAME, SECTION_ID);
+  var hh = '<div style="font-weight:600;margin-bottom:4px;font-size:11px;color:#94a3b8">历史成绩</div>';
+  if(recs.length<=1){ hh += '<div style="color:#cbd5e1;font-size:11px">首次练习</div>'; }
+  else {
+    recs.slice(-6).reverse().forEach(function(r,i){
+      if(i===0) return;
+      hh += '<div class="hr"><span>'+formatDate(r.date)+'</span><span style="font-weight:600">'+r.score+'</span></div>';
+    });
+  }
+  document.getElementById('scoreHistory').innerHTML = hh;
+  document.getElementById('modalOverlay').classList.add('show');
+  currentIndex = 0; renderAll();
+}
+
+function reviewAnswers(){ document.getElementById('modalOverlay').classList.remove('show'); renderAll(); }
+
+function resetAll(){
+  if(confirm('确定重做本节所有题目？')){
+    questions.forEach(function(q){ userAnswers[q.question_number]=null; });
+    submitted=false;
+    document.getElementById('questionCard').classList.remove('submitted');
+    document.getElementById('modalOverlay').classList.remove('show');
+    currentIndex=0; renderAll();
+  }
+}
+
+function switchToQuiz(){ window.location.href='app.html?book='+encodeURIComponent(BOOK_NAME)+'&section='+encodeURIComponent(SECTION_ID); }
+function goHome(){ window.location.href='index.html'; }
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){ document.getElementById('modalOverlay').classList.remove('show'); return; }
+  var q = questions[currentIndex]; if(!q) return;
+  if(!submitted&&!REVIEW_MODE&&['A','B','C','D'].indexOf(e.key.toUpperCase())>=0) selectAnswer(e.key.toUpperCase());
+  else if(e.key==='ArrowRight'){ e.preventDefault(); nextQuestion(); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); prevQuestion(); }
+});
+
+// 左右滑动切换题目
+var touchStartX = 0, touchStartY = 0;
+document.addEventListener('touchstart', function(e){
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, {passive: true});
+
+document.addEventListener('touchend', function(e){
+  var dx = e.changedTouches[0].clientX - touchStartX;
+  var dy = e.changedTouches[0].clientY - touchStartY;
+  if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50){
+    if(dx < 0) nextQuestion();
+    else prevQuestion();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

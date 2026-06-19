@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m http.server 8080)",
+      "Bash(where python *)",
+      "Bash(/c/Users/13697/AppData/Local/Programs/Python/Python3*/python.exe --version)",
+      "Bash(/c/Python3*/python.exe --version)",
+      "Bash(cmd.exe /c \"where python\")",
+      "Bash(/c/Windows/System32/cmd.exe /c \"python --version 2>&1\")",
+      "Bash(ls \"/c/Users/13697/AppData/Local/Programs/Python/Python38/\" 2>&1)",
+      "Read(//c/Users/13697/AppData/Local/Programs/Python/Python38//**)",
+      "Bash(/c/Users/13697/AppData/Local/Programs/Python/Python38/python.exe -m http.server 8080)"
+    ]
+  }
+}

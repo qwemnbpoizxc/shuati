@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>收藏夹</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f6fa;color:#1e293b;min-height:100vh;padding-bottom:40px;-webkit-font-smoothing:antialiased}
+.navbar{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.navbar .back{background:none;border:none;color:#fff;font-size:20px;width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.navbar .title{font-size:15px;font-weight:700}
+
+.summary{background:#fff;padding:16px;margin:12px 14px;border-radius:14px;text-align:center}
+.summary .s-val{font-size:26px;font-weight:800;color:#f59e0b}
+.summary .s-lbl{font-size:11px;color:#94a3b8;margin-top:2px}
+
+.section-group{margin:12px 14px}
+.section-title{font-size:14px;font-weight:700;padding:8px 0;color:#64748b;display:flex;justify-content:space-between}
+.section-title .badge{font-size:12px;background:#fef9c3;color:#b45309;padding:2px 8px;border-radius:6px}
+
+.bm-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:8px;box-shadow:0 1px 8px rgba(0,0,0,.03);cursor:pointer;transition:all .15s}
+.bm-card:hover{box-shadow:0 2px 16px rgba(0,0,0,.06)}
+.bm-card .bm-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bm-card .bm-tag{font-size:11px;color:#3b82f6;font-weight:600}
+.bm-card .bm-type{font-size:11px;color:#94a3b8;background:#f1f5f9;padding:2px 6px;border-radius:4px}
+.bm-card .bm-stem{font-size:13px;line-height:1.6;color:#475569;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bm-card .bm-answer{margin-top:6px;font-size:12px;color:#10b981;font-weight:600}
+.bm-card .bm-remove{display:inline-block;margin-top:6px;font-size:11px;color:#ef4444;cursor:pointer;padding:2px 6px;border-radius:4px;transition:background .15s}
+.bm-card .bm-remove:hover{background:#fef2f2}
+
+.expanded .bm-stem{-webkit-line-clamp:unset}
+.expanded .bm-detail{display:block}
+.bm-detail{display:none;margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+.bm-detail .opt{padding:6px 0;font-size:13px;color:#64748b}
+.bm-detail .opt.correct{color:#10b981;font-weight:600}
+.bm-detail .analysis-text{margin-top:8px;padding:10px;background:#f8fafc;border-radius:8px;font-size:12px;color:#64748b;line-height:1.6}
+
+.empty-state{text-align:center;padding:60px 20px}
+.empty-state .icon{font-size:64px;margin-bottom:12px}
+.empty-state p{color:#94a3b8;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <button class="back" onclick="location.href='index.html'">←</button>
+  <div class="title">⭐ 收藏夹</div>
+</div>
+
+<div class="summary" id="summaryBar"></div>
+<div id="bookmarkList"></div>
+<div style="text-align:center;padding:16px">
+  <button onclick="location.href='index.html'" style="background:#3b82f6;color:#fff;border:none;padding:10px 24px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">返回首页</button>
+</div>
+
+<script src="catalog.js"></script>
+<script src="records.js"></script>
+<script src="all_data.js"></script>
+<script>
+function renderAll(){
+  var bookmarks = getAllBookmarks();
+  document.getElementById('summaryBar').innerHTML =
+    '<div class="s-val">'+bookmarks.length+'</div><div class="s-lbl">已收藏题目</div>';
+
+  if(bookmarks.length === 0){
+    document.getElementById('bookmarkList').innerHTML =
+      '<div class="empty-state"><div class="icon">⭐</div><p>还没有收藏的题目</p><p style="font-size:12px;color:#cbd5e1">刷题时点击题目右上角的 ☆ 即可收藏</p></div>';
+    return;
+  }
+
+  var groups = {};
+  bookmarks.forEach(function(b){
+    var key = b.section;
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(b);
+  });
+
+  var html = '';
+  for(var sec in groups){
+    html += '<div class="section-group"><div class="section-title"><span>'+sec+'</span><span class="badge">'+groups[sec].length+' 题</span></div>';
+    groups[sec].forEach(function(b){
+      var q = b.question;
+      html += '<div class="bm-card" onclick="this.classList.toggle(\'expanded\')">';
+      html += '<div class="bm-head"><span class="bm-tag">Q'+q.question_number+'</span><span class="bm-type">'+q.type+'</span></div>';
+      html += '<div class="bm-stem">'+q.stem+'</div>';
+      html += '<div class="bm-answer">答案：'+q.answer+'</div>';
+      html += '<div class="bm-remove" onclick="event.stopPropagation();removeBookmark(\''+b.book+'\',\''+b.section+'\','+q.question_number+')">取消收藏</div>';
+      html += '<div class="bm-detail">';
+      for(var opt in q.options){
+        var ocls = 'opt' + (opt===q.answer?' correct':'');
+        html += '<div class="'+ocls+'"><b>'+opt+'.</b> '+q.options[opt]+'</div>';
+      }
+      if(q.analysis) html += '<div class="analysis-text"><b>解析：</b>'+q.analysis+'</div>';
+      html += '</div></div>';
+    });
+    html += '</div>';
+  }
+  document.getElementById('bookmarkList').innerHTML = html;
+}
+
+function removeBookmark(book, section, qn){
+  if(!confirm('确定取消收藏这道题？')) return;
+  toggleBookmark(book, section, qn);
+  renderAll();
+}
+
+renderAll();
+</script>
+</body>
+</html>

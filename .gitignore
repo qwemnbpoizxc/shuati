@@ -1,0 +1,8 @@
+output/
+题库/
+*.py
+__pycache__/
+*.png
+*.pdf
+page_*.png
+sample_*.png

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>错题本</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  background:#f5f6fa; color:#1e293b; min-height:100vh;
+  padding-bottom:40px; -webkit-font-smoothing:antialiased;
+}
+.navbar{
+  background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+  color:#fff; padding:10px 14px; display:flex; align-items:center;
+  gap:12px; position:sticky; top:0; z-index:100;
+  box-shadow:0 2px 16px rgba(0,0,0,.15);
+}
+.navbar .back{ background:none; border:none; color:#fff; font-size:20px;
+  width:32px; height:32px; border-radius:8px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center }
+.navbar .back:hover{ background:rgba(255,255,255,.1) }
+.navbar .title{ font-size:15px; font-weight:700 }
+
+.summary{ background:#fff; padding:16px; margin:12px 14px; border-radius:14px;
+  box-shadow:0 2px 12px rgba(0,0,0,.03); display:flex; gap:16px; text-align:center }
+.summary .s-item{ flex:1 }
+.summary .s-val{ font-size:26px; font-weight:800 }
+.summary .s-val.red{ color:#ef4444 } .summary .s-val.blue{ color:#3b82f6 }
+.summary .s-lbl{ font-size:11px; color:#94a3b8; margin-top:2px }
+
+.section-group{ margin:12px 14px }
+.section-title{ font-size:14px; font-weight:700; padding:8px 0; color:#64748b;
+  display:flex; justify-content:space-between; align-items:center }
+.section-title .badge{ font-size:12px; background:#fef2f2; color:#ef4444;
+  padding:2px 8px; border-radius:6px }
+
+.wrong-card{ background:#fff; border-radius:12px; padding:14px; margin-bottom:8px;
+  box-shadow:0 1px 8px rgba(0,0,0,.03); cursor:pointer; transition:all .15s }
+.wrong-card:hover{ box-shadow:0 2px 16px rgba(0,0,0,.06) }
+.wrong-card .wc-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px }
+.wrong-card .wc-tag{ font-size:11px; color:#3b82f6; font-weight:600 }
+.wrong-card .wc-type{ font-size:11px; color:#94a3b8; background:#f1f5f9;
+  padding:2px 6px; border-radius:4px }
+.wrong-card .wc-stem{ font-size:13px; line-height:1.6; color:#475569;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line }
+.wrong-card .wc-answer{ margin-top:8px; font-size:12px }
+.wrong-card .wc-answer .user{ color:#ef4444; font-weight:600 }
+.wrong-card .wc-answer .correct{ color:#10b981; font-weight:600 }
+
+.expanded .wc-stem{ -webkit-line-clamp:unset }
+.expanded .wc-detail{ display:block }
+.wc-detail{ display:none; margin-top:12px; padding-top:12px; border-top:1px solid #f1f5f9 }
+.wc-detail .opt{ padding:6px 0; font-size:13px; color:#64748b }
+.wc-detail .opt.correct{ color:#10b981; font-weight:600 }
+.wc-detail .opt.wrong{ color:#ef4444 }
+.wc-detail .analysis-text{ margin-top:8px; padding:10px; background:#f8fafc;
+  border-radius:8px; font-size:12px; color:#64748b; line-height:1.6 }
+
+.empty-state{ text-align:center; padding:60px 20px }
+.empty-state .icon{ font-size:64px; margin-bottom:12px }
+.empty-state p{ color:#94a3b8; font-size:14px }
+
+.footer{ text-align:center; padding:16px }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <button class="back" onclick="location.href='index.html'">←</button>
+  <div class="title">📕 错题本</div>
+</div>
+
+<div class="summary" id="summaryBar"></div>
+<div id="wrongList"></div>
+<div class="footer">
+  <button onclick="location.href='index.html'" style="background:#3b82f6;color:#fff;border:none;padding:10px 24px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer">返回首页</button>
+</div>
+
+<script src="catalog.js"></script>
+<script src="records.js"></script>
+<script src="all_data.js"></script>
+<script>
+function renderAll(){
+  var wrong = getAllWrongQuestions();
+  if(!ALL_QUESTIONS) wrong = []; // 数据未加载
+
+  // 汇总
+  var sections = {};
+  wrong.forEach(function(w){
+    var key = w.section;
+    if(!sections[key]) sections[key] = [];
+    sections[key].push(w);
+  });
+
+  document.getElementById('summaryBar').innerHTML =
+    '<div class="s-item"><div class="s-val red">'+wrong.length+'</div><div class="s-lbl">错题总数</div></div>'+
+    '<div class="s-item"><div class="s-val blue">'+Object.keys(sections).length+'</div><div class="s-lbl">涉及节数</div></div>';
+
+  var html = '';
+  if(wrong.length === 0){
+    html = '<div class="empty-state"><div class="icon">🎉</div><p>没有错题！太厉害了！</p></div>';
+  } else {
+    for(var sec in sections){
+      html += '<div class="section-group">';
+      html += '<div class="section-title"><span>'+sec+'</span><span class="badge">'+sections[sec].length+' 题</span></div>';
+      sections[sec].forEach(function(w, idx){
+        var q = w.question;
+        if(!q) return;
+        html += '<div class="wrong-card" onclick="this.classList.toggle(\'expanded\')">';
+        html += '<div class="wc-head"><span class="wc-tag">Q'+q.question_number+'</span><span class="wc-type">'+q.type+'</span></div>';
+        html += '<div class="wc-stem">'+(q.stem || '')+'</div>';
+        html += '<div class="wc-answer">你选：<span class="user">'+(w.userAnswer || '未作答')+'</span> ｜ 正确：<span class="correct">'+q.answer+'</span></div>';
+        html += '<div style="margin-top:6px;display:flex;gap:10px">';
+        html += '<span class="bm-remove" onclick="event.stopPropagation();doRemoveWrong(\''+w.book+'\',\''+w.section+'\','+q.question_number+',\''+q.answer+'\')">🗑 移除</span>';
+        html += '<span class="bm-remove" style="color:#b45309" onclick="event.stopPropagation();doBookmark(\''+w.book+'\',\''+w.section+'\','+q.question_number+')">⭐ 收藏</span>';
+        html += '</div>';
+        html += '<div class="wc-detail">';
+        for(var opt in q.options){
+          var ocls = 'opt';
+          if(opt===q.answer) ocls += ' correct';
+          else if(opt===w.userAnswer) ocls += ' wrong';
+          html += '<div class="'+ocls+'"><b>'+opt+'.</b> '+q.options[opt]+'</div>';
+        }
+        if(q.analysis) html += '<div class="analysis-text"><b>解析：</b>'+q.analysis+'</div>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+    }
+  }
+  document.getElementById('wrongList').innerHTML = html;
+}
+
+function doRemoveWrong(book, section, qn, answer){
+  if(!confirm('确定移除这道错题？\n（将把该题记录改为正确）')) return;
+  removeWrongQuestion(book, section, qn, answer);
+  renderAll();
+}
+
+function doBookmark(book, section, qn){
+  toggleBookmark(book, section, qn);
+  renderAll();
+}
+
+renderAll();
+</script>
+</body>
+</html>
